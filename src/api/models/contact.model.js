@@ -18,6 +18,9 @@ const ContactSchema = new Schema(
     message: {
       type: String,
     },
+    topic: {
+      type: String,
+    },
   },
   {
     timestamps: true,

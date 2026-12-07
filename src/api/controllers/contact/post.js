@@ -2,6 +2,7 @@ const {
   contactValidationSchema,
 } = require("../../validations/contact.validation");
 const Contact = require("../../models/contact.model.js");
+const { reserveContact } = require("../../models/contact-budget");
 
 module.exports = {
   postContact: async (req, res) => {
@@ -10,14 +11,14 @@ module.exports = {
         req.body
       );
 
-      const message = new Contact(validatedRequest);
-      await message.save().then((data) => {
-        res.send(data);
-      });
+      if (!(await reserveContact())) {
+        return res.status(429).json({ message: "Contact limit reached. Please try again later." });
+      }
+      const message = await Contact.create(validatedRequest);
+      return res.send(message);
     } catch (error) {
-      res.status(403).send({
-        message: error.message || "Error retrieving.",
-      });
+      if (error.isJoi) return res.status(400).json({ message: "Invalid contact details." });
+      return res.status(503).json({ message: "Contact delivery is unavailable." });
     }
   },
 };

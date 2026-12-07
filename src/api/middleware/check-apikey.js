@@ -1,9 +1,7 @@
-module.exports = async (req, res, next) => {
-  const apiKey = await req.header("Api-Key-Access");
-
-  if (apiKey != process.env.API_KEY) {
-    return res.send("You're not Authorized");
-  } else {
-    next();
+module.exports = (req, res, next) => {
+  const key = process.env.API_KEY;
+  if (!key || req.header("Api-Key-Access") !== key) {
+    return res.status(401).json({ message: "Unauthorized" });
   }
+  return next();
 };
