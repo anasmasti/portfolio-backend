@@ -1,20 +1,19 @@
 const mongoose = require("mongoose");
-const dotenv = require("dotenv");
 
-dotenv.config();
-const DB_URL_LOCAL = process.env.DB_URL_LOCAL;
-const DB_URL = process.env.DB_URL;
+let connection;
 
-// Connexion with database
-mongoose
-  .connect(DB_URL, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
-  .then(() => {
-    console.log("Successfully connected to MongoDB");
-  })
-  .catch((err) => {
-    console.log("Could not connect. Exiting now...", err);
-    process.exit();
-  });
+// One shared connection, reused across warm function calls and retried after a failure.
+module.exports = function connect() {
+  connection ??= mongoose
+    .connect(process.env.DB_URL, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+      serverSelectionTimeoutMS: 5000,
+    })
+    .catch((error) => {
+      connection = undefined;
+      console.log("Could not connect to MongoDB", error.name);
+      throw error;
+    });
+  return connection;
+};
